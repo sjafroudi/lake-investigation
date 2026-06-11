@@ -1,5 +1,5 @@
 # notes
-# this script only works optimally if the user splits the shapefile themselves 
+# this script only works optimally if the user splits the shapefile themselves
 # prior to running it
 
 
@@ -35,9 +35,7 @@ import os
 # - Must contain the ID field specified by `id_field` below.
 # - IMPORTANT: Buffer distances are interpreted in the units of the layer CRS
 #   (meters if projected; degrees if lat/long).
-# in_path = "/Users/sara/Desktop/lakes/HLakes_GT1km_fix.shp" # REQUIRED
-# in_path = "/Users/sara/Downloads/HydroLakes 2/HLakes_GT1km_fix.shp"
-in_path = "/Users/sara/Downloads/HydroLakes 2/HLakes_GT1km_fix.shp"
+in_path = "/HydroLakes 2/HLakes_GT1km_fix.shp"
 
 # All outputs go into a single folder next to the input file:
 #   <in_path directory>/<output_folder_name>/
@@ -150,23 +148,22 @@ mrb_distance = 500
 # Each tuple: (name, azimuth_degrees, width_degrees)
 WEDGE_SPECS = [
     # 90-degree wedges (8 directions)
-    ("N90",  0,   90),
-    ("NE90", 45,  90),
-    ("E90",  90,  90),
+    ("N90", 0, 90),
+    ("NE90", 45, 90),
+    ("E90", 90, 90),
     ("SE90", 135, 90),
-    ("S90",  180, 90),
+    ("S90", 180, 90),
     ("SW90", 225, 90),
-    ("W90",  270, 90),
+    ("W90", 270, 90),
     ("NW90", 315, 90),
-
     # 45-degree wedges (8 directions)
-    ("N45",  0,   45),
-    ("NE45", 45,  45),
-    ("E45",  90,  45),
+    ("N45", 0, 45),
+    ("NE45", 45, 45),
+    ("E45", 90, 45),
     ("SE45", 135, 45),
-    ("S45",  180, 45),
+    ("S45", 180, 45),
     ("SW45", 225, 45),
-    ("W45",  270, 45),
+    ("W45", 270, 45),
     ("NW45", 315, 45),
 ]
 
@@ -179,10 +176,22 @@ WEDGE_SPECS = [
 # - If a listed field doesn’t exist, it’s skipped silently.
 # - The ID field (`id_field`) is always protected and will NOT be deleted.
 delete_columns = [
-    "Lake_type", "Grand_id", "Lake_area", "Shore_len", "Shore_dev",
-    "Vol_total", "Vol_res", "Vol_src", "Depth_avg", "Dis_avg",
-    "Res_time", "Elevation", "Slope_100", "Wshd_area",
-    "Pour_long", "Pour_lat",
+    "Lake_type",
+    "Grand_id",
+    "Lake_area",
+    "Shore_len",
+    "Shore_dev",
+    "Vol_total",
+    "Vol_res",
+    "Vol_src",
+    "Depth_avg",
+    "Dis_avg",
+    "Res_time",
+    "Elevation",
+    "Slope_100",
+    "Wshd_area",
+    "Pour_long",
+    "Pour_lat",
 ]
 
 # ---------------------------------------------------------------------------
@@ -254,8 +263,8 @@ from qgis.core import (
 import processing
 from processing.core.Processing import Processing
 
-
 # ---------- utility helpers ----------
+
 
 def ensure_processing_initialized():
     try:
@@ -263,12 +272,14 @@ def ensure_processing_initialized():
     except Exception:
         pass
 
+
 def layer_name_from_path(path: str) -> str:
     if "|layername=" in path:
         return path.split("|layername=")[-1]
     base = os.path.basename(path)
     name, _ = os.path.splitext(base)
     return name
+
 
 def get_or_load_layer(path: str, display_name: str = None) -> QgsVectorLayer:
     proj = QgsProject.instance()
@@ -282,9 +293,11 @@ def get_or_load_layer(path: str, display_name: str = None) -> QgsVectorLayer:
     proj.addMapLayer(vl)
     return vl
 
+
 def delete_shapefile(path: str):
     if os.path.exists(path):
         QgsVectorFileWriter.deleteShapeFile(path)
+
 
 def add_output_to_project(path: str, name: str) -> QgsVectorLayer:
     vl = QgsVectorLayer(path, name, "ogr")
@@ -292,6 +305,7 @@ def add_output_to_project(path: str, name: str) -> QgsVectorLayer:
         raise RuntimeError(f"Output layer failed to load: {path}")
     QgsProject.instance().addMapLayer(vl)
     return vl
+
 
 def remove_layer_from_project(layer):
     """
@@ -307,6 +321,7 @@ def remove_layer_from_project(layer):
         lid = str(layer)
     if lid in proj.mapLayers():
         proj.removeMapLayer(lid)
+
 
 def remove_layers_in_chunk_dir(chunk_dir):
     """
@@ -329,22 +344,31 @@ def remove_layers_in_chunk_dir(chunk_dir):
 
 # ---------- geometry / attribute helpers ----------
 
+
 def simplify_layer(input_layer, tolerance, method=0):
-    return processing.run("native:simplifygeometries", {
-        "INPUT": input_layer,
-        "METHOD": method,
-        "TOLERANCE": tolerance,
-        "OUTPUT": "memory:"
-    })["OUTPUT"]
+    return processing.run(
+        "native:simplifygeometries",
+        {
+            "INPUT": input_layer,
+            "METHOD": method,
+            "TOLERANCE": tolerance,
+            "OUTPUT": "memory:",
+        },
+    )["OUTPUT"]
+
 
 def smooth_layer(input_layer, iterations, offset, max_angle):
-    return processing.run("native:smoothgeometry", {
-        "INPUT": input_layer,
-        "ITERATIONS": iterations,
-        "OFFSET": offset,
-        "MAX_ANGLE": max_angle,
-        "OUTPUT": "memory:"
-    })["OUTPUT"]
+    return processing.run(
+        "native:smoothgeometry",
+        {
+            "INPUT": input_layer,
+            "ITERATIONS": iterations,
+            "OFFSET": offset,
+            "MAX_ANGLE": max_angle,
+            "OUTPUT": "memory:",
+        },
+    )["OUTPUT"]
+
 
 def delete_columns_from_layer(layer, col_names, protected=None):
     """
@@ -371,6 +395,7 @@ def delete_columns_from_layer(layer, col_names, protected=None):
     provider.deleteAttributes(idxs)
     layer.updateFields()
 
+
 def keep_only_columns(layer, keep_names):
     """
     Drop every column not in keep_names (if present).
@@ -379,6 +404,7 @@ def keep_only_columns(layer, keep_names):
     keep_set = set([k for k in keep_names if k in existing])
     to_drop = [n for n in existing if n not in keep_set]
     delete_columns_from_layer(layer, to_drop, protected=[])
+
 
 def rename_field(layer, old_name, new_name):
     """
@@ -394,18 +420,25 @@ def rename_field(layer, old_name, new_name):
         layer.renameAttribute(old_idx, new_name)
     layer.updateFields()
 
-def make_multiring_constant_buffer(input_layer_or_path, rings, distance, out_path, layer_name=None):
+
+def make_multiring_constant_buffer(
+    input_layer_or_path, rings, distance, out_path, layer_name=None
+):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     delete_shapefile(out_path)
-    result = processing.run("native:multiringconstantbuffer", {
-        "INPUT": input_layer_or_path,
-        "RINGS": rings,
-        "DISTANCE": distance,
-        "OUTPUT": out_path
-    })
+    result = processing.run(
+        "native:multiringconstantbuffer",
+        {
+            "INPUT": input_layer_or_path,
+            "RINGS": rings,
+            "DISTANCE": distance,
+            "OUTPUT": out_path,
+        },
+    )
     name = layer_name or layer_name_from_path(out_path)
     lyr = add_output_to_project(result["OUTPUT"], name)
     return lyr, result["OUTPUT"]
+
 
 def unique_values(layer: QgsVectorLayer, field_name: str):
     idx = layer.fields().indexFromName(field_name)
@@ -418,22 +451,27 @@ def unique_values(layer: QgsVectorLayer, field_name: str):
             vals.add(v)
     return sorted(vals)
 
+
 def extract_by_attribute(layer_or_path, field, value):
-    res = processing.run("native:extractbyattribute", {
-        "INPUT": layer_or_path,
-        "FIELD": field,
-        "OPERATOR": 0,  # "="
-        "VALUE": value,
-        "OUTPUT": "memory:"
-    })
+    res = processing.run(
+        "native:extractbyattribute",
+        {
+            "INPUT": layer_or_path,
+            "FIELD": field,
+            "OPERATOR": 0,  # "="
+            "VALUE": value,
+            "OUTPUT": "memory:",
+        },
+    )
     return res["OUTPUT"]
 
+
 def fix_geoms(layer_or_path):
-    res = processing.run("native:fixgeometries", {
-        "INPUT": layer_or_path,
-        "OUTPUT": "memory:"
-    })
+    res = processing.run(
+        "native:fixgeometries", {"INPUT": layer_or_path, "OUTPUT": "memory:"}
+    )
     return res["OUTPUT"]
+
 
 def difference_by_id(lakes_layer, buffers_layer, id_field, out_path, run_fix=True):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -445,7 +483,7 @@ def difference_by_id(lakes_layer, buffers_layer, id_field, out_path, run_fix=Tru
 
     partials = []
     for v in ids:
-        sub_lakes  = extract_by_attribute(lakes_layer, id_field, v)
+        sub_lakes = extract_by_attribute(lakes_layer, id_field, v)
         sub_buffer = extract_by_attribute(buffers_layer, id_field, v)
         if sub_lakes.featureCount() == 0 or sub_buffer.featureCount() == 0:
             continue
@@ -453,42 +491,42 @@ def difference_by_id(lakes_layer, buffers_layer, id_field, out_path, run_fix=Tru
         L = fix_geoms(sub_lakes) if run_fix else sub_lakes
         B = fix_geoms(sub_buffer) if run_fix else sub_buffer
 
-        diff = processing.run("native:difference", {
-            "INPUT": B,
-            "OVERLAY": L,
-            "OUTPUT": "memory:"
-        })["OUTPUT"]
+        diff = processing.run(
+            "native:difference", {"INPUT": B, "OVERLAY": L, "OUTPUT": "memory:"}
+        )["OUTPUT"]
         if diff and diff.featureCount() > 0:
             partials.append(diff)
 
     if not partials:
         raise RuntimeError("No difference results produced; check your data/IDs.")
 
-    merged = processing.run("native:mergevectorlayers", {
-        "LAYERS": partials,
-        "OUTPUT": out_path
-    })["OUTPUT"]
+    merged = processing.run(
+        "native:mergevectorlayers", {"LAYERS": partials, "OUTPUT": out_path}
+    )["OUTPUT"]
 
     lyr = add_output_to_project(merged, "buffer_difference")
     delete_columns_from_layer(lyr, ["layer", "layer_2"], protected=[id_field])
     return lyr, merged
 
+
 def select_outer_rings(diff_layer, id_field, distance_field="distance"):
     expr = f'"{distance_field}" = maximum("{distance_field}", group_by:="{id_field}")'
-    return processing.run("native:extractbyexpression", {
-        "INPUT": diff_layer,
-        "EXPRESSION": expr,
-        "OUTPUT": "memory:"
-    })["OUTPUT"]
+    return processing.run(
+        "native:extractbyexpression",
+        {"INPUT": diff_layer, "EXPRESSION": expr, "OUTPUT": "memory:"},
+    )["OUTPUT"]
+
 
 def dissolve_by_id_memory(layer_or_path, id_field):
-    return processing.run("native:dissolve", {
-        "INPUT": layer_or_path,
-        "FIELD": [id_field],
-        "OUTPUT": "memory:"
-    })["OUTPUT"]
+    return processing.run(
+        "native:dissolve",
+        {"INPUT": layer_or_path, "FIELD": [id_field], "OUTPUT": "memory:"},
+    )["OUTPUT"]
 
-def ensure_width_height_fields(layer: QgsVectorLayer, width_name="width", height_name="height"):
+
+def ensure_width_height_fields(
+    layer: QgsVectorLayer, width_name="width", height_name="height"
+):
     provider = layer.dataProvider()
     fields = layer.fields()
     w_idx = fields.indexFromName(width_name)
@@ -517,21 +555,22 @@ def ensure_width_height_fields(layer: QgsVectorLayer, width_name="width", height
             layer.changeAttributeValue(f.id(), w_idx, float(rect.width()))
             layer.changeAttributeValue(f.id(), h_idx, float(rect.height()))
 
+
 def make_centroids(input_layer_or_path, out_path, out_name, use_pos=False):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     delete_shapefile(out_path)
     algo_id = "native:pointonsurface" if use_pos else "native:centroids"
-    result = processing.run(algo_id, {
-        "INPUT": input_layer_or_path,
-        "ALL_PARTS": False,
-        "OUTPUT": out_path
-    })
+    result = processing.run(
+        algo_id, {"INPUT": input_layer_or_path, "ALL_PARTS": False, "OUTPUT": out_path}
+    )
     lyr = add_output_to_project(result["OUTPUT"], out_name)
     return lyr, result["OUTPUT"]
+
 
 def has_fields(vl: QgsVectorLayer, fields):
     names = {f.name() for f in vl.fields()}
     return all(f in names for f in fields)
+
 
 def make_wedges(input_layer, out_dir):
     os.makedirs(out_dir, exist_ok=True)
@@ -543,46 +582,70 @@ def make_wedges(input_layer, out_dir):
     for name, azimuth, width_deg in WEDGE_SPECS:
         out_path = os.path.join(out_dir, f"{name}.shp")
         delete_shapefile(out_path)
-        result = processing.run("native:wedgebuffers", {
-            "INPUT": input_layer,
-            "AZIMUTH": azimuth,
-            "WIDTH": width_deg,
-            "OUTER_RADIUS": outer_prop,
-            "INNER_RADIUS": 0,
-            "OUTPUT": out_path
-        })
+        result = processing.run(
+            "native:wedgebuffers",
+            {
+                "INPUT": input_layer,
+                "AZIMUTH": azimuth,
+                "WIDTH": width_deg,
+                "OUTER_RADIUS": outer_prop,
+                "INNER_RADIUS": 0,
+                "OUTPUT": out_path,
+            },
+        )
         lyr = add_output_to_project(result["OUTPUT"], name)
         created.append((name, lyr, result["OUTPUT"]))
     return created
 
-def intersection_by_id(input_layer_or_path, overlay_layer_or_path, id_field, out_path, layer_name=None, run_fix=True):
+
+def intersection_by_id(
+    input_layer_or_path,
+    overlay_layer_or_path,
+    id_field,
+    out_path,
+    layer_name=None,
+    run_fix=True,
+):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     delete_shapefile(out_path)
 
-    input_layer   = get_or_load_layer(input_layer_or_path) if isinstance(input_layer_or_path, str) else input_layer_or_path
-    overlay_layer = get_or_load_layer(overlay_layer_or_path) if isinstance(overlay_layer_or_path, str) else overlay_layer_or_path
+    input_layer = (
+        get_or_load_layer(input_layer_or_path)
+        if isinstance(input_layer_or_path, str)
+        else input_layer_or_path
+    )
+    overlay_layer = (
+        get_or_load_layer(overlay_layer_or_path)
+        if isinstance(overlay_layer_or_path, str)
+        else overlay_layer_or_path
+    )
 
     ids = unique_values(input_layer, id_field)
     if not ids:
-        raise RuntimeError(f"No values found for '{id_field}' on input layer for intersections.")
+        raise RuntimeError(
+            f"No values found for '{id_field}' on input layer for intersections."
+        )
 
     partials = []
     for i, v in enumerate(ids, start=1):
-        sub_in  = extract_by_attribute(input_layer, id_field, v)
-        sub_ov  = extract_by_attribute(overlay_layer, id_field, v)
+        sub_in = extract_by_attribute(input_layer, id_field, v)
+        sub_ov = extract_by_attribute(overlay_layer, id_field, v)
         if sub_in.featureCount() == 0 or sub_ov.featureCount() == 0:
             continue
 
-        I = fix_geoms(sub_in)  if run_fix else sub_in
-        O = fix_geoms(sub_ov)  if run_fix else sub_ov
+        I = fix_geoms(sub_in) if run_fix else sub_in
+        O = fix_geoms(sub_ov) if run_fix else sub_ov
 
-        out_mem = processing.run("native:intersection", {
-            "INPUT": I,
-            "OVERLAY": O,
-            "INPUT_FIELDS_PREFIX": "",
-            "OVERLAY_FIELDS_PREFIX": "",
-            "OUTPUT": "memory:"
-        })["OUTPUT"]
+        out_mem = processing.run(
+            "native:intersection",
+            {
+                "INPUT": I,
+                "OVERLAY": O,
+                "INPUT_FIELDS_PREFIX": "",
+                "OVERLAY_FIELDS_PREFIX": "",
+                "OUTPUT": "memory:",
+            },
+        )["OUTPUT"]
 
         if out_mem and out_mem.featureCount() > 0:
             partials.append(out_mem)
@@ -590,10 +653,9 @@ def intersection_by_id(input_layer_or_path, overlay_layer_or_path, id_field, out
     if not partials:
         raise RuntimeError("No intersection results produced; check your data/IDs.")
 
-    merged = processing.run("native:mergevectorlayers", {
-        "LAYERS": partials,
-        "OUTPUT": out_path
-    })["OUTPUT"]
+    merged = processing.run(
+        "native:mergevectorlayers", {"LAYERS": partials, "OUTPUT": out_path}
+    )["OUTPUT"]
 
     name = layer_name or layer_name_from_path(out_path)
     lyr = add_output_to_project(merged, name)
@@ -605,6 +667,7 @@ def intersection_by_id(input_layer_or_path, overlay_layer_or_path, id_field, out
 
 
 # ---------- chunking helpers ----------
+
 
 def count_vertices(geom):
     if geom is None or geom.isEmpty():
@@ -618,19 +681,22 @@ def count_vertices(geom):
         p = geom.asPolygon()
         return sum(len(ring) for ring in p if ring)
 
+
 def build_chunks_by_vertices(
     layer,
     id_field,
     target_vertices_per_chunk=3_000_000,
     max_chunks=None,
     chunking_default=False,
-    chunking_ratio=0.0
+    chunking_ratio=0.0,
 ):
     idx = layer.fields().indexFromName(id_field)
     if idx == -1:
         raise RuntimeError(f"Field '{id_field}' not found on layer '{layer.name()}'")
 
-    print("[CHUNKING] Scanning features to compute vertex counts (this can take a while on huge layers)...")
+    print(
+        "[CHUNKING] Scanning features to compute vertex counts (this can take a while on huge layers)..."
+    )
     t0 = time.time()
 
     costs = {}
@@ -654,7 +720,9 @@ def build_chunks_by_vertices(
     total_ids = len(items)
 
     if total_vertices == 0 or total_ids == 0:
-        raise RuntimeError("No vertex counts computed; check ID field and geometry validity.")
+        raise RuntimeError(
+            "No vertex counts computed; check ID field and geometry validity."
+        )
 
     # -----------------------------------------------------------------------
     # Decide target_vertices_per_chunk
@@ -665,7 +733,9 @@ def build_chunks_by_vertices(
         effective_ratio = 0.5
     elif chunking_ratio is not None and 0.0 < chunking_ratio <= 100.0:
         effective_ratio = chunking_ratio
-    elif chunking_ratio is not None and (chunking_ratio < 0.0 or chunking_ratio > 100.0):
+    elif chunking_ratio is not None and (
+        chunking_ratio < 0.0 or chunking_ratio > 100.0
+    ):
         raise RuntimeError("chunking_ratio must be between 0.0 and 100.0")
 
     if effective_ratio is not None:
@@ -698,9 +768,12 @@ def build_chunks_by_vertices(
     print(f"   total vertices:           {total_vertices:,}")
     print(f"   chunks:                   {n_chunks}")
     for i, (load, fc) in enumerate(zip(chunk_load, chunk_feat), start=1):
-        print(f"   chunk {i:03d}: ids={len(chunk_ids[i-1]):,}, features≈{fc:,}, vertices={load:,}")
+        print(
+            f"   chunk {i:03d}: ids={len(chunk_ids[i-1]):,}, features≈{fc:,}, vertices={load:,}"
+        )
 
     return chunk_ids
+
 
 def extract_chunk_to_file(src_layer, id_field, id_values, out_path):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -713,21 +786,18 @@ def extract_chunk_to_file(src_layer, id_field, id_values, out_path):
 
     expr = f"\"{id_field}\" IN ({','.join(fmt(v) for v in id_values)})"
 
-    mem = processing.run("native:extractbyexpression", {
-        "INPUT": src_layer,
-        "EXPRESSION": expr,
-        "OUTPUT": "memory:"
-    })["OUTPUT"]
+    mem = processing.run(
+        "native:extractbyexpression",
+        {"INPUT": src_layer, "EXPRESSION": expr, "OUTPUT": "memory:"},
+    )["OUTPUT"]
 
-    processing.run("native:savefeatures", {
-        "INPUT": mem,
-        "OUTPUT": out_path
-    })
+    processing.run("native:savefeatures", {"INPUT": mem, "OUTPUT": out_path})
 
     return out_path
 
 
 # ---------- merge + CLEAN + SPLIT helpers ----------
+
 
 def split_layer_by_distance(layer, out_dir, prefix):
     """
@@ -739,10 +809,14 @@ def split_layer_by_distance(layer, out_dir, prefix):
     os.makedirs(out_dir, exist_ok=True)
 
     if layer.fields().indexFromName("distance") == -1:
-        raise RuntimeError(f"[SPLIT] Layer '{layer.name()}' has no 'distance' field to split on.")
+        raise RuntimeError(
+            f"[SPLIT] Layer '{layer.name()}' has no 'distance' field to split on."
+        )
 
     dists = unique_values(layer, "distance")
-    print(f"[SPLIT] {prefix}: splitting into {len(dists)} distance layers using 'distance'")
+    print(
+        f"[SPLIT] {prefix}: splitting into {len(dists)} distance layers using 'distance'"
+    )
 
     for d in dists:
         try:
@@ -750,24 +824,25 @@ def split_layer_by_distance(layer, out_dir, prefix):
         except Exception:
             d_int = str(d)
 
-        mem = processing.run("native:extractbyattribute", {
-            "INPUT": layer,
-            "FIELD": "distance",
-            "OPERATOR": 0,
-            "VALUE": d,
-            "OUTPUT": "memory:"
-        })["OUTPUT"]
+        mem = processing.run(
+            "native:extractbyattribute",
+            {
+                "INPUT": layer,
+                "FIELD": "distance",
+                "OPERATOR": 0,
+                "VALUE": d,
+                "OUTPUT": "memory:",
+            },
+        )["OUTPUT"]
 
         out_path = os.path.join(out_dir, f"{prefix}_{d_int}m.shp")
         delete_shapefile(out_path)
 
-        processing.run("native:savefeatures", {
-            "INPUT": mem,
-            "OUTPUT": out_path
-        })
+        processing.run("native:savefeatures", {"INPUT": mem, "OUTPUT": out_path})
 
         add_output_to_project(out_path, f"{prefix}_{d_int}m")
         print(f"   [SPLIT] wrote {out_path}")
+
 
 def clean_merged_schema_in_place(layer):
     """
@@ -784,6 +859,7 @@ def clean_merged_schema_in_place(layer):
 
     rename_field(layer, "distance_2", "distance")
 
+
 def merge_buffers_across_chunks(root_dir, delete_chunk_buffers=True):
     directions = [name for (name, _, _) in WEDGE_SPECS]
     combined_dir = os.path.join(root_dir, "combined")
@@ -798,7 +874,9 @@ def merge_buffers_across_chunks(root_dir, delete_chunk_buffers=True):
         print("[MERGE] No chunk_* directories found; nothing to merge.")
         return
 
-    print("\n[MERGE] Combining per-chunk buffer files by direction, then cleaning + splitting by distance...")
+    print(
+        "\n[MERGE] Combining per-chunk buffer files by direction, then cleaning + splitting by distance..."
+    )
 
     proj = QgsProject.instance()
 
@@ -830,12 +908,13 @@ def merge_buffers_across_chunks(root_dir, delete_chunk_buffers=True):
         out_path = os.path.join(combined_dir, f"{dir_code}.shp")
         delete_shapefile(out_path)
 
-        print(f"   [MERGE] {dir_code}: merging {len(per_chunk_paths)} chunk files -> {out_path}")
+        print(
+            f"   [MERGE] {dir_code}: merging {len(per_chunk_paths)} chunk files -> {out_path}"
+        )
 
-        processing.run("native:mergevectorlayers", {
-            "LAYERS": per_chunk_paths,
-            "OUTPUT": out_path
-        })
+        processing.run(
+            "native:mergevectorlayers", {"LAYERS": per_chunk_paths, "OUTPUT": out_path}
+        )
 
         merged_layer = add_output_to_project(out_path, dir_code)
 
@@ -858,29 +937,36 @@ def merge_buffers_across_chunks(root_dir, delete_chunk_buffers=True):
 
 # ---------- core pipeline logic (reused for each chunk) ----------
 
+
 def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
     ensure_processing_initialized()
     t0 = time.time()
 
     if chunk_dir is None:
-        c_out_path    = centroids_out_path
-        c_name        = centroids_name
-        mrb_path_out  = mrb_out_path
+        c_out_path = centroids_out_path
+        c_name = centroids_name
+        mrb_path_out = mrb_out_path
         diff_path_out = diff_out_path
-        wedges_dir    = wedges_out_dir or os.path.join(os.path.dirname(centroids_out_path), "out")
-        inter_dir     = intersections_out_dir or os.path.join(os.path.dirname(diff_path_out), "buffers")
+        wedges_dir = wedges_out_dir or os.path.join(
+            os.path.dirname(centroids_out_path), "out"
+        )
+        inter_dir = intersections_out_dir or os.path.join(
+            os.path.dirname(diff_path_out), "buffers"
+        )
     else:
         os.makedirs(chunk_dir, exist_ok=True)
-        c_out_path    = os.path.join(chunk_dir, "centroids.shp")
-        c_name        = f"centroids_{chunk_tag or 'chunk'}"
-        mrb_path_out  = os.path.join(chunk_dir, "multiring_buffer.shp")
+        c_out_path = os.path.join(chunk_dir, "centroids.shp")
+        c_name = f"centroids_{chunk_tag or 'chunk'}"
+        mrb_path_out = os.path.join(chunk_dir, "multiring_buffer.shp")
         diff_path_out = os.path.join(chunk_dir, "buffer_difference.shp")
-        wedges_dir    = os.path.join(chunk_dir, "wedges")
-        inter_dir     = os.path.join(chunk_dir, "buffers")
+        wedges_dir = os.path.join(chunk_dir, "wedges")
+        inter_dir = os.path.join(chunk_dir, "buffers")
 
     os.makedirs(inter_dir, exist_ok=True)
 
-    lakes = get_or_load_layer(input_path, display_name=f"lakes_{chunk_tag}" if chunk_tag else None)
+    lakes = get_or_load_layer(
+        input_path, display_name=f"lakes_{chunk_tag}" if chunk_tag else None
+    )
     t_load = time.time()
     print(f"[TIMING] Load lakes ({chunk_tag or 'full'}): {t_load - t0:.2f} s")
 
@@ -891,7 +977,9 @@ def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
             f"   Smoothing lakes with iterations={smooth_iterations}, "
             f"offset={smooth_offset}, max_angle={smooth_max_angle}..."
         )
-        lakes_smoothed = smooth_layer(lakes, smooth_iterations, smooth_offset, smooth_max_angle)
+        lakes_smoothed = smooth_layer(
+            lakes, smooth_iterations, smooth_offset, smooth_max_angle
+        )
         lakes = fix_geoms(lakes_smoothed)
         t_smooth = time.time()
         print(f"[TIMING] Smooth + fix: {t_smooth - t_load:.2f} s")
@@ -908,22 +996,30 @@ def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
         t_simplify = t_smooth
 
     mrb_layer, mrb_path = make_multiring_constant_buffer(
-        lakes, mrb_rings, mrb_distance, mrb_path_out,
-        layer_name=f"buffers_{mrb_distance}x{mrb_rings}" if chunk_tag is None else f"buffers_{chunk_tag}"
+        lakes,
+        mrb_rings,
+        mrb_distance,
+        mrb_path_out,
+        layer_name=(
+            f"buffers_{mrb_distance}x{mrb_rings}"
+            if chunk_tag is None
+            else f"buffers_{chunk_tag}"
+        ),
     )
     t_mrb = time.time()
     print(f"[TIMING] Multi-ring buffer: {t_mrb - t_simplify:.2f} s")
 
     diff_layer, diff_path = difference_by_id(
-        lakes, mrb_layer, id_field, diff_path_out,
-        run_fix=run_fix_geometries
+        lakes, mrb_layer, id_field, diff_path_out, run_fix=run_fix_geometries
     )
     t_diff = time.time()
     print(f"[TIMING] Difference by ID: {t_diff - t_mrb:.2f} s")
 
     remove_layer_from_project(mrb_layer)
 
-    outer_rings_layer = select_outer_rings(diff_layer, id_field, distance_field="distance")
+    outer_rings_layer = select_outer_rings(
+        diff_layer, id_field, distance_field="distance"
+    )
     t_outer = time.time()
     print(f"[TIMING] Select outer rings: {t_outer - t_diff:.2f} s")
 
@@ -934,8 +1030,7 @@ def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
     print(f"[TIMING] Dissolve + width/height: {t_wh - t_outer:.2f} s")
 
     centroids_layer, centroids_path = make_centroids(
-        diff_diss_layer, c_out_path, c_name,
-        use_pos=use_point_on_surface
+        diff_diss_layer, c_out_path, c_name, use_pos=use_point_on_surface
     )
     t_centroids = time.time()
     print(f"[TIMING] Centroids: {t_centroids - t_wh:.2f} s")
@@ -952,9 +1047,12 @@ def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
         out_path = os.path.join(inter_dir, f"{base_name}.shp")
 
         intersection_by_id(
-            wedge_path, diff_path, id_field, out_path,
+            wedge_path,
+            diff_path,
+            id_field,
+            out_path,
             layer_name=base_name,
-            run_fix=run_fix_geometries
+            run_fix=run_fix_geometries,
         )
 
     t_intersections = time.time()
@@ -972,8 +1070,10 @@ def run_pipeline_for_input(input_path, chunk_dir=None, chunk_tag=None):
 
 # ---------- drivers ----------
 
+
 def run_single():
     run_pipeline_for_input(in_path, chunk_dir=None, chunk_tag=None)
+
 
 def run_in_chunks():
     ensure_processing_initialized()
@@ -1012,27 +1112,37 @@ def run_in_chunks():
         chunk_dir = os.path.join(chunk_out_root_dir, chunk_tag)
         os.makedirs(chunk_dir, exist_ok=True)
 
-        print("\n--------------------------------------------------------------------------------")
+        print(
+            "\n--------------------------------------------------------------------------------"
+        )
         print(f"[RUN] {chunk_tag} ({i}/{n_chunks})")
         print(f"   ids in this chunk: {len(ids):,}")
         print(f"   chunks remaining (including this): {remaining_chunks}")
         print(f"   ids remaining (including this): {remaining_ids:,}")
         print(f"   features remaining (including this): {remaining_features:,}")
-        print("--------------------------------------------------------------------------------")
+        print(
+            "--------------------------------------------------------------------------------"
+        )
 
         chunk_input_path = os.path.join(chunk_dir, "input.shp")
         t_extract0 = time.time()
-        chunk_input = extract_chunk_to_file(lakes_full, id_field, ids, out_path=chunk_input_path)
+        chunk_input = extract_chunk_to_file(
+            lakes_full, id_field, ids, out_path=chunk_input_path
+        )
         t_extract1 = time.time()
         print(f"   [TIMING] Extract chunk to SHP: {t_extract1 - t_extract0:.2f} s")
         print(f"   chunk input path: {chunk_input}")
 
-        chunk_layer = get_or_load_layer(chunk_input, display_name=f"chunk_input_{chunk_tag}")
+        chunk_layer = get_or_load_layer(
+            chunk_input, display_name=f"chunk_input_{chunk_tag}"
+        )
         chunk_feat_count = chunk_layer.featureCount()
         print(f"   chunk features (actual): {chunk_feat_count:,}")
 
         try:
-            run_pipeline_for_input(chunk_input, chunk_dir=chunk_dir, chunk_tag=chunk_tag)
+            run_pipeline_for_input(
+                chunk_input, chunk_dir=chunk_dir, chunk_tag=chunk_tag
+            )
             ok = True
         except Exception as e:
             print(f"❌ ERROR in {chunk_tag}: {e}")
